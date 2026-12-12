@@ -8,8 +8,8 @@ import Carbon
     var body: some Scene {
         WindowGroup("LocalDocs",id:"main") { SimpleSearchView(voice:model.voice).environmentObject(model).environmentObject(delegate.shortcut).onAppear { delegate.model = model }.background(WindowCapture { delegate.adopt($0) }) }.defaultSize(width:940,height:710).windowStyle(.hiddenTitleBar)
         .commands {
-            CommandGroup(replacing:.newItem) { Button("Cerca") { delegate.show(); NotificationCenter.default.post(name:.focusLocalDeskSearch,object:nil) }.keyboardShortcut("f"); Button("Seleziona ricerca") { delegate.show(); NotificationCenter.default.post(name:.focusLocalDeskSearch,object:nil) }.keyboardShortcut("l") }
-            CommandGroup(replacing:.help) { Button("Informazioni su LocalDocs") { model.help = true } }
+            CommandGroup(replacing:.newItem) { Button("Search") { delegate.show(); NotificationCenter.default.post(name:.focusLocalDeskSearch,object:nil) }.keyboardShortcut("f"); Button("Select search") { delegate.show(); NotificationCenter.default.post(name:.focusLocalDeskSearch,object:nil) }.keyboardShortcut("l") }
+            CommandGroup(replacing:.help) { Button("About LocalDocs") { model.help = true } }
         }
     }
 }
@@ -58,8 +58,8 @@ import Carbon
         statusItem = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         statusItem?.button?.image = NSImage(systemSymbolName:"doc.text.magnifyingglass",accessibilityDescription:"LocalDocs")
         let menu = NSMenu()
-        for (title,selector,key) in [("Apri LocalDocs",#selector(search),""),("Detta una ricerca",#selector(assistant),""),("Attiva Spazio dalla Scrivania…",#selector(enableDesktopSpace),"")] { let item = NSMenuItem(title:title,action:selector,keyEquivalent:key); item.target = self; menu.addItem(item) }
-        menu.addItem(.separator()); let quit = NSMenuItem(title:"Esci da LocalDocs",action:#selector(quit),keyEquivalent:"q"); quit.target = self; menu.addItem(quit); statusItem?.menu = menu
+        for (title,selector,key) in [("Open LocalDocs",#selector(search),""),("Dictate a search",#selector(assistant),""),("Turn on Space from the Desktop…",#selector(enableDesktopSpace),"")] { let item = NSMenuItem(title:title,action:selector,keyEquivalent:key); item.target = self; menu.addItem(item) }
+        menu.addItem(.separator()); let quit = NSMenuItem(title:"Quit LocalDocs",action:#selector(quit),keyEquivalent:"q"); quit.target = self; menu.addItem(quit); statusItem?.menu = menu
         shortcut.onOpen = { [weak self] in self?.search() }; shortcut.start()
         show()
         NSApp.windows.first(where:{$0.canBecomeMain})?.delegate = self

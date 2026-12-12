@@ -49,10 +49,10 @@ enum MacDocumentSearch {
         return try await withTaskCancellationHandler(operation:{try await worker.value},onCancel:{worker.cancel()})
     }
     static func indexedPaths(_ query:String,onlyIn:URL? = nil,namesOnly:Bool = false) throws -> [String] {
-        guard let search = MDQueryCreate(kCFAllocatorDefault,predicate(query,namesOnly:namesOnly) as CFString,nil,nil) else { throw DeskError.message("La ricerca non è valida. Prova con una parola o una frase più breve.") }
+        guard let search = MDQueryCreate(kCFAllocatorDefault,predicate(query,namesOnly:namesOnly) as CFString,nil,nil) else { throw DeskError.message("This search is not valid. Try a word or a shorter phrase.") }
         if let onlyIn { MDQuerySetSearchScope(search,[onlyIn.path] as CFArray,0) }
         else { MDQuerySetSearchScope(search,[kMDQueryScopeComputerIndexed!] as CFArray,0) }
-        guard MDQueryExecute(search,CFOptionFlags(kMDQuerySynchronous.rawValue)) else { throw DeskError.message("Spotlight non riesce a cercare nei documenti. Controlla l’accesso completo al disco e le impostazioni di Spotlight.") }
+        guard MDQueryExecute(search,CFOptionFlags(kMDQuerySynchronous.rawValue)) else { throw DeskError.message("Spotlight cannot search your documents. Check Full Disk Access and the Spotlight settings.") }
         MDQueryDisableUpdates(search); defer { MDQueryStop(search) }
         var paths:[String] = []
         for index in 0..<MDQueryGetResultCount(search) {
@@ -79,7 +79,7 @@ actor ExcerptLoader {
     func excerpt(_ document:FoundDocument,query:String) async -> DocumentExcerpt {
         let key = document.path + document.modified.description + query
         if let cached = cache[key] { return cached }
-        let fallback = DocumentExcerpt(text:document.nameMatches > 0 ? "Corrispondenza nel nome del file. Apri il documento per leggerlo." : "Corrispondenza nel contenuto indicizzato da macOS. Apri il documento per leggere il testo.")
+        let fallback = DocumentExcerpt(text:document.nameMatches > 0 ? "The file name matches. Open the document to read it." : "The content indexed by macOS matches. Open the document to read the text.")
         let url = URL(fileURLWithPath:document.path)
         guard SearchEngine.extensions.contains(url.pathExtension.lowercased()), let size = try? url.resourceValues(forKeys:[.fileSizeKey]).fileSize, size <= 20_000_000 else { return fallback }
         // Extract previews off the actor so several result rows do not queue
@@ -112,8 +112,8 @@ actor ExcerptLoader {
     @Published var duration = 0.0
     @Published var preview:FoundDocument?
     @Published var help = false
-    @Published var language = UserDefaults.standard.string(forKey:"simpleVoiceLanguage") ?? "it" { didSet { UserDefaults.standard.set(language,forKey:"simpleVoiceLanguage") } }
-    @Published var sort = "Pertinenza"
+    @Published var language = UserDefaults.standard.string(forKey:"simpleVoiceLanguage") ?? "en" { didSet { UserDefaults.standard.set(language,forKey:"simpleVoiceLanguage") } }
+    @Published var sort = "Relevance"
     @Published var currentFolder:URL?
     @Published var folderEntries:[FolderEntry] = []
     @Published var loadingFolder = false
@@ -127,7 +127,7 @@ actor ExcerptLoader {
     private var grantedRoots:[URL] = []
     var completedQuery = ""
     var sortedDocuments:[FoundDocument] {
-        switch sort { case "Nome":return documents.sorted{$0.name.localizedStandardCompare($1.name) == .orderedAscending}; case "Più recenti":return documents.sorted{$0.modified > $1.modified}; default:return documents }
+        switch sort { case "Name":return documents.sorted{$0.name.localizedStandardCompare($1.name) == .orderedAscending}; case "Most recent":return documents.sorted{$0.modified > $1.modified}; default:return documents }
     }
     init() {
         grantedRoots = FolderAccess.restore()
@@ -154,8 +154,8 @@ actor ExcerptLoader {
         typingTask?.cancel()
         let query = query.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !query.isEmpty else { clear(); return }
-        guard query.count <= 1000 else { error = "Usa una ricerca più breve, entro 1.000 caratteri."; return }
-        guard !MacDocumentSearch.terms(query).isEmpty else { error = "Scrivi almeno una parola da cercare nei documenti."; return }
+        guard query.count <= 1000 else { error = "Use a shorter search, up to 1,000 characters."; return }
+        guard !MacDocumentSearch.terms(query).isEmpty else { error = "Type at least one word to look for in your documents."; return }
         task?.cancel(); generation = UUID(); let expected = generation
         documents = []; resultPaths = []; searching = true; searched = true; error = nil; completedQuery = query; scanProgress = ""
         let folder = currentFolder
@@ -195,12 +195,12 @@ actor ExcerptLoader {
             catch { if Task.isCancelled { return }; searching = false; self.error = error.localizedDescription }
         }
     }
-    private func updateScanProgress(_ checked:Int,_ count:Int,generation expected:UUID) { guard generation == expected else { return }; scanProgress = "\(documents.count) trovati · completo la ricerca…" }
+    private func updateScanProgress(_ checked:Int,_ count:Int,generation expected:UUID) { guard generation == expected else { return }; scanProgress = "\(documents.count) found · finishing the search…" }
     func chooseFolder() {
-        let panel = NSOpenPanel(); panel.canChooseFiles = false; panel.canChooseDirectories = true; panel.allowsMultipleSelection = false; panel.prompt = "Apri cartella"; panel.message = "Visualizza tutti i file della cartella e cerca direttamente nei documenti, anche senza Spotlight."
+        let panel = NSOpenPanel(); panel.canChooseFiles = false; panel.canChooseDirectories = true; panel.allowsMultipleSelection = false; panel.prompt = "Open folder"; panel.message = "See every file in the folder and search the documents directly, even without Spotlight."
         guard panel.runModal() == .OK,let folder = panel.url else { return }
         _ = folder.startAccessingSecurityScopedResource(); grantedRoots.append(folder)
-        do { try FolderAccess.save(grantedRoots) } catch { self.error = "La cartella è aperta, ma il permesso non è stato salvato: \(error.localizedDescription)" }
+        do { try FolderAccess.save(grantedRoots) } catch { self.error = "The folder is open, but the permission was not saved: \(error.localizedDescription)" }
         showFolder(folder)
     }
     func showFolder(_ folder:URL) {
@@ -208,13 +208,13 @@ actor ExcerptLoader {
         UserDefaults.standard.set(folder.path,forKey:"lastBrowsedFolder")
         folderTask = Task {
             do { let entries = try await Task.detached(priority:.userInitiated) { try FolderBrowser.list(folder) }.value; try Task.checkCancellation(); folderEntries = entries; loadingFolder = false }
-            catch { if Task.isCancelled { return }; loadingFolder = false; self.error = "Non riesco ad aprire la cartella. Usa Apri cartella per autorizzarla. \(error.localizedDescription)" }
+            catch { if Task.isCancelled { return }; loadingFolder = false; self.error = "The folder cannot be opened. Use Open folder to authorise it. \(error.localizedDescription)" }
         }
     }
     func showMac() { clear(); folderTask?.cancel(); currentFolder = nil; folderEntries = []; loadingFolder = false }
     func clear() { typingTask?.cancel(); task?.cancel(); generation = UUID(); query = ""; documents = []; searched = false; searching = false; error = nil }
     func stop() { typingTask?.cancel(); task?.cancel(); generation = UUID(); searching = false; scanProgress = "" }
-    func open(_ document:FoundDocument) { if !NSWorkspace.shared.open(URL(fileURLWithPath:document.path)) { error = "Non riesco ad aprire il file. Potrebbe essere stato spostato o richiedere un permesso di accesso." } }
+    func open(_ document:FoundDocument) { if !NSWorkspace.shared.open(URL(fileURLWithPath:document.path)) { error = "The file cannot be opened. It may have been moved or may need an access permission." } }
     func reveal(_ document:FoundDocument) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath:document.path)]) }
 }
 
@@ -231,30 +231,30 @@ struct SimpleSearchView: View {
     @FocusState private var focused:Bool
     var body: some View {
         VStack(spacing:0) {
-            HStack(spacing:9) { Image(systemName:"doc.text.magnifyingglass").font(.system(size:18)).foregroundStyle(SimpleStyle.accent); Text("LocalDocs").font(.system(size:17,weight:.semibold,design:.rounded)); Spacer(); Button { model.chooseFolder() } label:{Label("Apri cartella",systemImage:"folder")}.buttonStyle(.bordered).controlSize(.small).accessibilityLabel("Apri cartella"); Button { model.help = true } label:{Image(systemName:"questionmark.circle").font(.system(size:17))}.buttonStyle(.plain).foregroundStyle(SimpleStyle.secondary).help("Informazioni sulla ricerca") }.padding(.horizontal,30).padding(.top,30).padding(.bottom,23)
+            HStack(spacing:9) { Image(systemName:"doc.text.magnifyingglass").font(.system(size:18)).foregroundStyle(SimpleStyle.accent); Text("LocalDocs").font(.system(size:17,weight:.semibold,design:.rounded)); Spacer(); Button { model.chooseFolder() } label:{Label("Open folder",systemImage:"folder")}.buttonStyle(.bordered).controlSize(.small).accessibilityLabel("Open folder"); Button { model.help = true } label:{Image(systemName:"questionmark.circle").font(.system(size:17))}.buttonStyle(.plain).foregroundStyle(SimpleStyle.secondary).help("About search") }.padding(.horizontal,30).padding(.top,30).padding(.bottom,23)
             HStack(spacing:13) {
                 Image(systemName:"magnifyingglass").font(.system(size:20)).foregroundStyle(SimpleStyle.accent)
-                TextField("Cerca una parola, una frase o il nome di un file…",text:$model.query).font(.system(size:16)).textFieldStyle(.plain).focused($focused).onChange(of:model.query) { _,_ in model.queryChanged() }.onSubmit { model.search() }.accessibilityIdentifier("universalSearch")
-                if !model.query.isEmpty { Button { model.clear(); focused = true } label:{Image(systemName:"xmark.circle.fill").foregroundStyle(SimpleStyle.secondary.opacity(0.6))}.buttonStyle(.plain).help("Cancella ricerca") }
+                TextField("Search for a word, a phrase or a file name…",text:$model.query).font(.system(size:16)).textFieldStyle(.plain).focused($focused).onChange(of:model.query) { _,_ in model.queryChanged() }.onSubmit { model.search() }.accessibilityIdentifier("universalSearch")
+                if !model.query.isEmpty { Button { model.clear(); focused = true } label:{Image(systemName:"xmark.circle.fill").foregroundStyle(SimpleStyle.secondary.opacity(0.6))}.buttonStyle(.plain).help("Clear search") }
                 Divider().frame(height:24)
-                Button { if voice.recording { voice.finish(language:model.language) } else { Task { await voice.start(language:model.language) } } } label:{Image(systemName:voice.recording ? "stop.circle.fill" : "mic").font(.system(size:20)).foregroundStyle(voice.recording ? .red : SimpleStyle.accent).frame(width:28,height:30)}.buttonStyle(.plain).disabled(voice.transcribing).help(voice.recording ? "Termina dettatura" : "Detta la ricerca").accessibilityLabel(voice.recording ? "Termina dettatura" : "Detta la ricerca")
-                Button("Cerca") { model.search() }.font(.system(size:13,weight:.semibold)).buttonStyle(.borderedProminent).tint(SimpleStyle.accent).controlSize(.large).disabled(model.query.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || voice.recording || voice.transcribing)
+                Button { if voice.recording { voice.finish(language:model.language) } else { Task { await voice.start(language:model.language) } } } label:{Image(systemName:voice.recording ? "stop.circle.fill" : "mic").font(.system(size:20)).foregroundStyle(voice.recording ? .red : SimpleStyle.accent).frame(width:28,height:30)}.buttonStyle(.plain).disabled(voice.transcribing).help(voice.recording ? "Stop dictation" : "Dictate the search").accessibilityLabel(voice.recording ? "Stop dictation" : "Dictate the search")
+                Button("Search") { model.search() }.font(.system(size:13,weight:.semibold)).buttonStyle(.borderedProminent).tint(SimpleStyle.accent).controlSize(.large).disabled(model.query.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || voice.recording || voice.transcribing)
             }.padding(13).background(.white).clipShape(RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).stroke(SimpleStyle.accent.opacity(focused ? 0.5 : 0.18),lineWidth:1)).shadow(color:.black.opacity(0.025),radius:9,y:3).padding(.horizontal,30)
             if let folder = model.currentFolder {
-                HStack(spacing:9) { Button { model.showMac() } label:{Label("Tutto il Mac",systemImage:"desktopcomputer")}; Image(systemName:"chevron.right").font(.system(size:9)); Button { model.showFolder(folder.deletingLastPathComponent()) } label:{Image(systemName:"arrow.up")}.help("Cartella superiore"); Text(folder.path.replacingOccurrences(of:FileManager.default.homeDirectoryForCurrentUser.path,with:"~")).lineLimit(1).truncationMode(.middle); Spacer(); Button { model.showFolder(folder) } label:{Image(systemName:"arrow.clockwise")}.help("Aggiorna cartella") }.buttonStyle(.plain).font(.system(size:11)).foregroundStyle(SimpleStyle.secondary).padding(.horizontal,33).padding(.top,15)
+                HStack(spacing:9) { Button { model.showMac() } label:{Label("Whole Mac",systemImage:"desktopcomputer")}; Image(systemName:"chevron.right").font(.system(size:9)); Button { model.showFolder(folder.deletingLastPathComponent()) } label:{Image(systemName:"arrow.up")}.help("Parent folder"); Text(folder.path.replacingOccurrences(of:FileManager.default.homeDirectoryForCurrentUser.path,with:"~")).lineLimit(1).truncationMode(.middle); Spacer(); Button { model.showFolder(folder) } label:{Image(systemName:"arrow.clockwise")}.help("Refresh folder") }.buttonStyle(.plain).font(.system(size:11)).foregroundStyle(SimpleStyle.secondary).padding(.horizontal,33).padding(.top,15)
             }
-            if voice.recording { HStack(spacing:8) { Circle().fill(.red).frame(width:6,height:6); Text("Ti ascolto… \(voice.seconds)s"); Spacer(); Button("Annulla") { voice.discard() }.buttonStyle(.plain) }.font(.system(size:12)).foregroundStyle(SimpleStyle.secondary).padding(.horizontal,34).padding(.top,13) }
-            if voice.transcribing { HStack(spacing:9) { ProgressView().controlSize(.mini); Text("Trascrivo sul Mac…").font(.system(size:12)); Spacer() }.padding(.horizontal,34).padding(.top,13) }
-            if let error = model.error { HStack { Text(error).font(.system(size:12)); Spacer(); Button("Chiudi") { model.error = nil }.buttonStyle(.plain) }.foregroundStyle(.red).padding(.horizontal,34).padding(.top,14) }
-            if model.searching { HStack(spacing:10) { ProgressView().controlSize(.small); Text(model.scanProgress.isEmpty ? "Cerco nei documenti…" : model.scanProgress).font(.system(size:12)).foregroundStyle(SimpleStyle.secondary); Spacer(); Button("Interrompi") { model.stop() }.buttonStyle(.plain).font(.system(size:12)) }.padding(.horizontal,34).padding(.top,23).padding(.bottom,17) }
+            if voice.recording { HStack(spacing:8) { Circle().fill(.red).frame(width:6,height:6); Text("Listening… \(voice.seconds)s"); Spacer(); Button("Cancel") { voice.discard() }.buttonStyle(.plain) }.font(.system(size:12)).foregroundStyle(SimpleStyle.secondary).padding(.horizontal,34).padding(.top,13) }
+            if voice.transcribing { HStack(spacing:9) { ProgressView().controlSize(.mini); Text("Transcribing on this Mac…").font(.system(size:12)); Spacer() }.padding(.horizontal,34).padding(.top,13) }
+            if let error = model.error { HStack { Text(error).font(.system(size:12)); Spacer(); Button("Close") { model.error = nil }.buttonStyle(.plain) }.foregroundStyle(.red).padding(.horizontal,34).padding(.top,14) }
+            if model.searching { HStack(spacing:10) { ProgressView().controlSize(.small); Text(model.scanProgress.isEmpty ? "Searching your documents…" : model.scanProgress).font(.system(size:12)).foregroundStyle(SimpleStyle.secondary); Spacer(); Button("Stop") { model.stop() }.buttonStyle(.plain).font(.system(size:12)) }.padding(.horizontal,34).padding(.top,23).padding(.bottom,17) }
             else if model.searched {
-                HStack { Text("\(model.documents.count) \(model.documents.count == 1 ? "documento trovato" : "documenti trovati")").font(.system(size:12,weight:.medium)); Text("· \(model.duration,specifier:"%.1f") s").font(.system(size:11)).foregroundStyle(SimpleStyle.secondary); Spacer(); if !model.documents.isEmpty { Picker("Ordina",selection:$model.sort) { Text("Pertinenza").tag("Pertinenza"); Text("Nome").tag("Nome"); Text("Più recenti").tag("Più recenti") }.labelsHidden().frame(width:125).controlSize(.small) } }.padding(.horizontal,34).padding(.top,22).padding(.bottom,16)
+                HStack { Text("\(model.documents.count) \(model.documents.count == 1 ? "document found" : "documents found")").font(.system(size:12,weight:.medium)); Text("· \(model.duration,specifier:"%.1f") s").font(.system(size:11)).foregroundStyle(SimpleStyle.secondary); Spacer(); if !model.documents.isEmpty { Picker("Sort",selection:$model.sort) { Text("Relevance").tag("Relevance"); Text("Name").tag("Name"); Text("Most recent").tag("Most recent") }.labelsHidden().frame(width:125).controlSize(.small) } }.padding(.horizontal,34).padding(.top,22).padding(.bottom,16)
             }
             if !model.searched,let _ = model.currentFolder {
-                if model.loadingFolder { Spacer(); ProgressView("Apro la cartella…"); Spacer() }
+                if model.loadingFolder { Spacer(); ProgressView("Opening the folder…"); Spacer() }
                 else {
-                    HStack { Text("\(model.folderEntries.count) elementi nella cartella").font(.system(size:11)).foregroundStyle(SimpleStyle.secondary); Spacer() }.padding(.horizontal,34).padding(.top,20).padding(.bottom,12)
-                    ScrollView { LazyVStack(spacing:0) { ForEach(model.folderEntries) { entry in FolderEntryRow(entry:entry).environmentObject(model); Divider().padding(.leading,48) } }.padding(.horizontal,30) }.overlay { if model.folderEntries.isEmpty { Text("La cartella è vuota oppure non è accessibile.").font(.system(size:13)).foregroundStyle(SimpleStyle.secondary) } }
+                    HStack { Text("\(model.folderEntries.count) items in this folder").font(.system(size:11)).foregroundStyle(SimpleStyle.secondary); Spacer() }.padding(.horizontal,34).padding(.top,20).padding(.bottom,12)
+                    ScrollView { LazyVStack(spacing:0) { ForEach(model.folderEntries) { entry in FolderEntryRow(entry:entry).environmentObject(model); Divider().padding(.leading,48) } }.padding(.horizontal,30) }.overlay { if model.folderEntries.isEmpty { Text("The folder is empty or not accessible.").font(.system(size:13)).foregroundStyle(SimpleStyle.secondary) } }
                 }
             } else if !model.documents.isEmpty {
                 Rectangle().fill(.black.opacity(0.06)).frame(height:1).padding(.horizontal,30)
@@ -262,11 +262,11 @@ struct SimpleSearchView: View {
             } else {
                 VStack(spacing:15) {
                     Spacer()
-                    if !model.searching { Image(systemName:model.searched ? "doc.text.magnifyingglass" : "text.magnifyingglass").font(.system(size:42,weight:.ultraLight)).foregroundStyle(SimpleStyle.accent.opacity(0.7)); Text(model.searched ? "Nessun documento trovato" : "Cerca o apri una cartella.").font(.system(size:23,weight:.medium,design:.rounded)); Text(model.searched ? "Prova con meno parole oppure apri la cartella del documento.\nLa ricerca nella cartella legge direttamente i file." : "Una barra per cercare. Una cartella per vedere tutti i file.").font(.system(size:13)).lineSpacing(5).multilineTextAlignment(.center).foregroundStyle(SimpleStyle.secondary); HStack(spacing:12) { ForEach([("Scrivania","Desktop"),("Documenti","Documents"),("Download","Downloads")],id:\.1) { item in Button(item.0) { model.showFolder(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(item.1)) }.buttonStyle(.bordered).controlSize(.small) } }.padding(.top,5) }
+                    if !model.searching { Image(systemName:model.searched ? "doc.text.magnifyingglass" : "text.magnifyingglass").font(.system(size:42,weight:.ultraLight)).foregroundStyle(SimpleStyle.accent.opacity(0.7)); Text(model.searched ? "No documents found" : "Search, or open a folder.").font(.system(size:23,weight:.medium,design:.rounded)); Text(model.searched ? "Try fewer words, or open the folder of the document.\nSearching inside a folder reads the files directly." : "One bar to search. One folder to see every file.").font(.system(size:13)).lineSpacing(5).multilineTextAlignment(.center).foregroundStyle(SimpleStyle.secondary); HStack(spacing:12) { ForEach([("Desktop","Desktop"),("Documents","Documents"),("Downloads","Downloads")],id:\.1) { item in Button(item.0) { model.showFolder(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(item.1)) }.buttonStyle(.bordered).controlSize(.small) } }.padding(.top,5) }
                     Spacer(); Spacer().frame(height:15)
                 }.frame(maxWidth:.infinity)
             }
-            HStack(spacing:6) { Image(systemName:"lock"); Text(model.currentFolder == nil ? "Ricerca sul Mac con Spotlight · Apri una cartella per vedere tutti i file" : "Accesso diretto alla cartella · Ricerca anche nelle sottocartelle"); Spacer(); if shortcut.permissionGranted || shortcut.spaceRegistered { Text("Spazio dalla Scrivania").font(.system(size:10,design:.monospaced)) } else { Button("Attiva Spazio dalla Scrivania") { shortcut.requestPermission() }.buttonStyle(.plain).foregroundStyle(SimpleStyle.accent) } }.font(.system(size:10)).foregroundStyle(SimpleStyle.secondary).padding(.horizontal,32).padding(.vertical,15)
+            HStack(spacing:6) { Image(systemName:"lock"); Text(model.currentFolder == nil ? "Searching this Mac with Spotlight · Open a folder to see every file" : "Reading the folder directly · Subfolders included"); Spacer(); if shortcut.permissionGranted || shortcut.spaceRegistered { Text("Space from the Desktop").font(.system(size:10,design:.monospaced)) } else { Button("Turn on Space from the Desktop") { shortcut.requestPermission() }.buttonStyle(.plain).foregroundStyle(SimpleStyle.accent) } }.font(.system(size:10)).foregroundStyle(SimpleStyle.secondary).padding(.horizontal,32).padding(.vertical,15)
         }.background(SimpleStyle.background).foregroundStyle(SimpleStyle.ink).frame(minWidth:780,minHeight:560).preferredColorScheme(.light).tint(SimpleStyle.accent)
         .onAppear { focused = true }
         .onReceive(NotificationCenter.default.publisher(for:.focusLocalDeskSearch)) { _ in focused = true }
@@ -282,9 +282,9 @@ struct FolderEntryRow:View {
         HStack(spacing:12) {
             Image(nsImage:NSWorkspace.shared.icon(forFile:entry.url.path)).resizable().frame(width:28,height:30)
             Button { if entry.directory { model.showFolder(entry.url) } else { model.preview = entry.document } } label:{Text(entry.name).font(.system(size:13,weight:.medium)).frame(maxWidth:.infinity,alignment:.leading)}.buttonStyle(.plain)
-            Text(entry.directory ? "Cartella" : entry.url.pathExtension.uppercased()).font(.system(size:10)).foregroundStyle(SimpleStyle.secondary)
-            if entry.directory { Button { model.showFolder(entry.url) } label:{Image(systemName:"chevron.right")}.buttonStyle(.plain).accessibilityLabel("Apri " + entry.name) }
-            else { Button("Apri") { model.open(entry.document) }.buttonStyle(.bordered).controlSize(.small) }
+            Text(entry.directory ? "Folder" : entry.url.pathExtension.uppercased()).font(.system(size:10)).foregroundStyle(SimpleStyle.secondary)
+            if entry.directory { Button { model.showFolder(entry.url) } label:{Image(systemName:"chevron.right")}.buttonStyle(.plain).accessibilityLabel("Open " + entry.name) }
+            else { Button("Open") { model.open(entry.document) }.buttonStyle(.bordered).controlSize(.small) }
         }.padding(.vertical,12).padding(.horizontal,4)
     }
 }
@@ -301,10 +301,10 @@ struct DocumentRow:View {
                 Button { model.preview = document } label:{Text(highlight(document.name)).font(.system(size:14,weight:.semibold)).lineLimit(2).multilineTextAlignment(.leading)}.buttonStyle(.plain)
                 Text(document.folder).font(.system(size:10)).foregroundStyle(SimpleStyle.secondary).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                 if let excerpt { Text(highlight(excerpt.text)).font(.system(size:12)).foregroundStyle(SimpleStyle.secondary).lineSpacing(3).lineLimit(3).padding(.top,3) }
-                HStack(spacing:7) { Text(document.type.isEmpty ? "FILE" : document.type); if let page = excerpt?.page, page > 0 { Text("· pagina \(page)") }; Text("· " + document.modified.formatted(date:.abbreviated,time:.omitted)) }.font(.system(size:9)).foregroundStyle(SimpleStyle.secondary.opacity(0.85)).padding(.top,3)
+                HStack(spacing:7) { Text(document.type.isEmpty ? "FILE" : document.type); if let page = excerpt?.page, page > 0 { Text("· page \(page)") }; Text("· " + document.modified.formatted(date:.abbreviated,time:.omitted)) }.font(.system(size:9)).foregroundStyle(SimpleStyle.secondary.opacity(0.85)).padding(.top,3)
             }.frame(maxWidth:.infinity,alignment:.leading)
-            Button("Apri") { model.open(document) }.buttonStyle(.bordered).controlSize(.small).help("Apri il documento nell’app predefinita")
-            Menu { Button("Anteprima") { model.preview = document }; Button("Mostra nel Finder") { model.reveal(document) }; Button("Copia percorso") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(document.path,forType:.string) } } label:{Image(systemName:"ellipsis").frame(width:16,height:20)}.menuStyle(.borderlessButton).fixedSize().help("Altre azioni")
+            Button("Open") { model.open(document) }.buttonStyle(.bordered).controlSize(.small).help("Open the document in its default app")
+            Menu { Button("Preview") { model.preview = document }; Button("Show in Finder") { model.reveal(document) }; Button("Copy path") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(document.path,forType:.string) } } label:{Image(systemName:"ellipsis").frame(width:16,height:20)}.menuStyle(.borderlessButton).fixedSize().help("More actions")
         }.padding(.vertical,19).padding(.horizontal,3).contentShape(Rectangle()).onTapGesture(count:2) { model.open(document) }
         .task(id:query+document.path) {
             do { try await Task.sleep(nanoseconds:250_000_000); try Task.checkCancellation() } catch { return }
@@ -332,11 +332,11 @@ struct DocumentPreview:View {
     @State private var excerpt:DocumentExcerpt?
     var body:some View {
         VStack(alignment:.leading,spacing:15) {
-            HStack { VStack(alignment:.leading,spacing:5) { Text(document.name).font(.system(size:18,weight:.semibold)).lineLimit(2); Text(document.folder).font(.system(size:10)).foregroundStyle(.secondary).textSelection(.enabled) }; Spacer(); Button("Chiudi") { dismiss() }.keyboardShortcut(.cancelAction) }
+            HStack { VStack(alignment:.leading,spacing:5) { Text(document.name).font(.system(size:18,weight:.semibold)).lineLimit(2); Text(document.folder).font(.system(size:10)).foregroundStyle(.secondary).textSelection(.enabled) }; Spacer(); Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
             if let excerpt, excerpt.extracted { Text(excerpt.text).font(.system(size:12)).lineLimit(4).textSelection(.enabled).padding(12).frame(maxWidth:.infinity,alignment:.leading).background(SimpleStyle.accent.opacity(0.05)).clipShape(RoundedRectangle(cornerRadius:8)) }
             if document.type == "PDF", let excerpt { SearchPDF(path:document.path,page:excerpt.page).frame(maxWidth:.infinity,maxHeight:.infinity) }
             else { SearchQuickLook(path:document.path).frame(maxWidth:.infinity,maxHeight:.infinity) }
-            HStack { Button("Mostra nel Finder") { model.reveal(document) }; Spacer(); Button("Apri documento") { model.open(document) }.buttonStyle(.borderedProminent).tint(SimpleStyle.accent) }
+            HStack { Button("Show in Finder") { model.reveal(document) }; Spacer(); Button("Open document") { model.open(document) }.buttonStyle(.borderedProminent).tint(SimpleStyle.accent) }
         }.padding(23).frame(width:820,height:650).background(SimpleStyle.background).task { excerpt = await ExcerptLoader.shared.excerpt(document,query:query) }
     }
 }
@@ -355,20 +355,20 @@ struct SimpleHelp:View {
     @EnvironmentObject var shortcut:DesktopShortcut
     @Environment(\.dismiss) var dismiss
     var body:some View { VStack(alignment:.leading,spacing:20) {
-        HStack { Text("Una ricerca. Tutti i tuoi documenti.").font(.system(size:23,weight:.medium,design:.rounded)); Spacer(); Button("Chiudi") { dismiss() }.keyboardShortcut(.cancelAction) }
-        Text("Scrivi una o più parole e premi Invio. LocalDocs cerca nel nome e nel testo dei documenti disponibili nell’indice di Spotlight, su questo Mac e sui volumi indicizzati. Per una frase, cerchiamo tutte le parole significative che contiene.").font(.system(size:13)).lineSpacing(5)
-        Text("I risultati non hanno un limite numerico. Seleziona il titolo per l’anteprima, Apri per leggere il file, oppure il menu ⋯ per mostrarlo nel Finder.").font(.system(size:13)).lineSpacing(5)
+        HStack { Text("One search. All your documents.").font(.system(size:23,weight:.medium,design:.rounded)); Spacer(); Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
+        Text("Type one or more words and press Return. LocalDocs looks in the name and the text of every document in the Spotlight index, on this Mac and on indexed volumes. For a phrase, it looks for all the meaningful words it contains.").font(.system(size:13)).lineSpacing(5)
+        Text("There is no limit on the number of results. Select the title for a preview, Open to read the file, or the ⋯ menu to show it in Finder.").font(.system(size:13)).lineSpacing(5)
         Divider()
-        Text("Non trovi un file?").font(.system(size:14,weight:.semibold))
-        Text("Spotlight deve averlo indicizzato e macOS deve consentire l’accesso. Cartelle escluse da Spotlight, file solo online e PDF scansionati senza testo possono non essere ricercabili nel contenuto. Le cartelle di sistema e i dati interni delle app sono esclusi dai risultati.").font(.system(size:12)).foregroundStyle(.secondary).lineSpacing(5)
-        HStack { Button("Permessi dei file") { NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!) }; Button("Impostazioni Spotlight") { NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.Spotlight-Settings.extension")!) } }.controlSize(.small)
+        Text("Cannot find a file?").font(.system(size:14,weight:.semibold))
+        Text("Spotlight must have indexed it and macOS must allow access to it. Folders excluded from Spotlight, online-only files and scanned PDFs without text may not be searchable by content. System folders and app internals are left out of the results.").font(.system(size:12)).foregroundStyle(.secondary).lineSpacing(5)
+        HStack { Button("File permissions") { NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!) }; Button("Spotlight settings") { NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.Spotlight-Settings.extension")!) } }.controlSize(.small)
         Divider()
-        Picker("Lingua della dettatura",selection:$model.language) { Text("Italiano").tag("it"); Text("English").tag("en"); Text("Português").tag("pt"); Text("Automatica").tag("auto") }.font(.system(size:12))
-        Text("Premi il microfono, parla e premi Stop. La voce viene trascritta sul Mac e avvia la ricerca. Il file audio temporaneo viene eliminato. La ricerca testuale funziona anche senza Ollama.").font(.system(size:12)).foregroundStyle(.secondary).lineSpacing(4)
+        Picker("Dictation language",selection:$model.language) { Text("Italiano").tag("it"); Text("English").tag("en"); Text("Português").tag("pt"); Text("Automatic").tag("auto") }.font(.system(size:12))
+        Text("Press the microphone, speak and press Stop. Your voice is transcribed on this Mac and starts the search. The temporary audio file is deleted. Text search also works without Ollama.").font(.system(size:12)).foregroundStyle(.secondary).lineSpacing(4)
         Divider()
-        HStack { Text("Spazio dalla Scrivania").font(.system(size:13,weight:.semibold)); Spacer(); Text(shortcut.permissionGranted ? "Abilitato" : "Permesso necessario").font(.system(size:11)).foregroundStyle(.secondary); if !shortcut.permissionGranted { Button("Abilita") { shortcut.requestPermission() }.controlSize(.small) } }
-        Text("Clicca sulla Scrivania e premi Spazio. Per riconoscere la Scrivania serve il permesso Accessibilità di macOS. Chiudendo la finestra LocalDocs resta nella barra menu; scegli Esci per chiuderla completamente.").font(.system(size:12)).foregroundStyle(.secondary).lineSpacing(4)
-        Text("Spazio  Dalla Scrivania    ⌃⌥Spazio  Da qualsiasi app\n⌘F  Cerca    ⌘Q  Esci").font(.system(size:11,design:.monospaced)).foregroundStyle(.secondary)
+        HStack { Text("Space from the Desktop").font(.system(size:13,weight:.semibold)); Spacer(); Text(shortcut.permissionGranted ? "On" : "Permission needed").font(.system(size:11)).foregroundStyle(.secondary); if !shortcut.permissionGranted { Button("Turn on") { shortcut.requestPermission() }.controlSize(.small) } }
+        Text("Click the Desktop and press Space. Recognising the Desktop needs the macOS Accessibility permission. When you close the window, LocalDocs stays in the menu bar; choose Quit to close it completely.").font(.system(size:12)).foregroundStyle(.secondary).lineSpacing(4)
+        Text("Space  From the Desktop    ⌃⌥Space  From any app\n⌘F  Search    ⌘Q  Quit").font(.system(size:11,design:.monospaced)).foregroundStyle(.secondary)
     }.padding(28).frame(width:610).background(SimpleStyle.background) }
 }
 extension Notification.Name { static let focusLocalDeskSearch = Notification.Name("focusLocalDeskSearch") }

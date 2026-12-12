@@ -20,15 +20,15 @@ import AppKit
     static var ready: Bool { FileManager.default.isExecutableFile(atPath:binary.path) && FileManager.default.fileExists(atPath:Paths.model.path) }
     func start(language: String) async {
         guard !recording && !transcribing else { return }
-        guard Self.ready else { onError?("Il motore locale Whisper o il suo modello non è disponibile. Il modello deve trovarsi nella cartella dati di LocalDocs."); return }
+        guard Self.ready else { onError?("The local Whisper engine or its model is not available. The model must be in the LocalDocs data folder."); return }
         let granted = await AVCaptureDevice.requestAccess(for:.audio)
-        guard granted else { onError?("Abilita LocalDocs in Impostazioni di Sistema → Privacy e sicurezza → Microfono, poi riprova."); return }
+        guard granted else { onError?("Turn on LocalDocs in System Settings → Privacy & Security → Microphone, then try again."); return }
         stopSpeaking()
         do {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("LocalDesk-\(UUID().uuidString).wav")
             let settings: [String:Any] = [AVFormatIDKey:kAudioFormatLinearPCM, AVSampleRateKey:16000.0, AVNumberOfChannelsKey:1, AVLinearPCMBitDepthKey:16, AVLinearPCMIsFloatKey:false, AVLinearPCMIsBigEndianKey:false]
             let r = try AVAudioRecorder(url:url,settings:settings); r.delegate = self; r.isMeteringEnabled = true
-            guard r.prepareToRecord(), r.record() else { throw DeskError.message("Non riesco ad avviare il microfono. Controlla il dispositivo di ingresso nelle impostazioni Audio.") }
+            guard r.prepareToRecord(), r.record() else { throw DeskError.message("The microphone cannot start. Check the input device in the Sound settings.") }
             recorder = r; audioURL = url; seconds = 0; recording = true
             timer = Timer.scheduledTimer(withTimeInterval:0.1,repeats:true) { [weak self] _ in
                 Task { @MainActor in
@@ -47,7 +47,7 @@ import AppKit
             do {
                 let text = try await Task.detached(priority:.userInitiated) { try VoiceController.transcribe(url,binary:binary,language:language) }.value
                 guard let self else { return }; self.transcribing = false
-                if text.isEmpty { self.onError?("Non ho rilevato parole. Prova a parlare più vicino al microfono.") } else { self.onTranscript?(text) }
+                if text.isEmpty { self.onError?("No words were detected. Try speaking closer to the microphone.") } else { self.onTranscript?(text) }
             } catch { self?.transcribing = false; self?.onError?(error.localizedDescription) }
             try? FileManager.default.removeItem(at:url); self?.audioURL = nil
         }

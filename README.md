@@ -1,24 +1,28 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp"><img src="docs/cover-light.webp" alt="A magnifying glass over three document pages" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.svg"><img src="docs/cover-light.svg" alt="A search is typed, then spoken, and the matching documents appear with the words found highlighted in the text" width="100%"></picture>
 
 # LocalDocs
 
-A native macOS app that searches the names and contents of your documents from a single bar, by typing or by
-voice. Everything runs on the Mac: search uses Spotlight's index and dictation uses a local Whisper model.
+One bar that finds any document on the Mac, by typing or by voice. It looks inside the files, shows the
+sentence that matches, and never sends anything online: search uses the Spotlight index, dictation a local Whisper model.
 
-The interface is in Italian. The original, more detailed documentation is in [README.it.md](README.it.md).
+The animation shows real results of the app on a folder of invented documents.
 
-## Features
+<img src="docs/search.webp" alt="The LocalDocs window: three documents found for 'rental deposit', with the matching words highlighted and the PDF page number" width="100%">
 
-- **Search the whole Mac or one folder.** Global search queries Spotlight directly through the native `MDQuery`
-  API, with no cap on the number of results. Inside a chosen folder the app also checks the files itself, so it
-  works where Spotlight has no index.
-- **Excerpts in context.** Matching words are highlighted in the text, with the page number for PDFs. Text
-  is extracted directly from PDF, DOCX, RTF, Markdown, plain text and code.
-- **Offline dictation.** Press the microphone and speak. Whisper transcribes locally in Italian, English or
-  Portuguese, and the temporary recording is deleted afterwards.
-- **Opens with the space bar.** From the Desktop, press Space; from any other app, Control + Option + Space.
-  The Space shortcut is released while you rename a file, use a menu or work in a Finder window.
-- **Quick Look** previews, and folder access that is remembered between launches through security-scoped bookmarks.
+## What it does
+
+- **Searches the whole Mac or one folder.** Global search queries Spotlight through the native `MDQuery` API, with no
+  cap on the number of results. Inside a chosen folder the app also reads the files itself, so it works where
+  Spotlight has no index.
+- **Shows why a file matches.** The words are highlighted in their sentence, with the page number for PDFs. Text comes
+  straight from PDF, DOCX, RTF, Markdown, plain text and code.
+- **Listens, offline.** Press the microphone and speak in Italian, English or Portuguese. Whisper transcribes on the
+  Mac, and the recording is deleted afterwards.
+- **Opens with the Space bar.** Press Space on the Desktop, or Control + Option + Space from any app. The shortcut
+  steps aside while you rename a file, use a menu or work in a Finder window.
+- **Previews** with Quick Look, and remembers the folders you gave it access to.
+
+The [guide](docs/GUIDE.md) covers every function, the limits and the permissions.
 
 ## Build
 

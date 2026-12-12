@@ -57,7 +57,7 @@ enum FolderBrowser {
         let words = MacDocumentSearch.terms(query)
         guard !words.isEmpty else { return [] }
         var scanError:Error?
-        guard let enumerator = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:[.isRegularFileKey,.isPackageKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey],options:[.skipsHiddenFiles,.skipsPackageDescendants],errorHandler:{ _,error in scanError = error; return true }) else { throw DeskError.message("Non riesco a leggere questa cartella. Selezionala con Apri cartella per concedere l’accesso.") }
+        guard let enumerator = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:[.isRegularFileKey,.isPackageKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey],options:[.skipsHiddenFiles,.skipsPackageDescendants],errorHandler:{ _,error in scanError = error; return true }) else { throw DeskError.message("This folder cannot be read. Select it with Open folder to grant access.") }
         struct Candidate {
             let url: URL
             let size: Int

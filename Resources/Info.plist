@@ -11,10 +11,10 @@
 <key>CFBundleVersion</key><string>5</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSMicrophoneUsageDescription</key><string>LocalDocs registra solo quando premi il microfono. Whisper trascrive interamente sul Mac e il file temporaneo viene eliminato.</string>
-<key>NSDocumentsFolderUsageDescription</key><string>LocalDocs cerca nei tuoi documenti e mostra un estratto del testo trovato, interamente sul Mac.</string>
-<key>NSDesktopFolderUsageDescription</key><string>LocalDocs cerca nei documenti sulla Scrivania e mostra un estratto del testo trovato.</string>
-<key>NSDownloadsFolderUsageDescription</key><string>LocalDocs cerca nei documenti scaricati e mostra un estratto del testo trovato.</string>
-<key>NSAccessibilityUsageDescription</key><string>LocalDocs riconosce quando è attiva la Scrivania per aprirsi premendo Spazio. Non legge né registra ciò che scrivi.</string>
+<key>NSMicrophoneUsageDescription</key><string>LocalDocs records only while you use the microphone button. Whisper transcribes entirely on this Mac and the temporary file is deleted.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>LocalDocs searches your documents and shows an excerpt of the text it finds, entirely on this Mac.</string>
+<key>NSDesktopFolderUsageDescription</key><string>LocalDocs searches the documents on the Desktop and shows an excerpt of the text it finds.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>LocalDocs searches downloaded documents and shows an excerpt of the text it finds.</string>
+<key>NSAccessibilityUsageDescription</key><string>LocalDocs recognises when the Desktop is active, so it can open with Space. It never reads or records what you type.</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>
