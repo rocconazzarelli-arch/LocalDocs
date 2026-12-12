@@ -1,6 +1,6 @@
-# LocalDocs
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp"><img src="docs/cover-light.webp" alt="A magnifying glass over three document pages" width="100%"></picture>
 
-<img src="docs/icon.png" alt="LocalDocs icon" width="112">
+# LocalDocs
 
 A native macOS app that searches the names and contents of your documents from a single bar, by typing or by
 voice. Everything runs on the Mac: search uses Spotlight's index and dictation uses a local Whisper model.
