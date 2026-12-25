@@ -1,4 +1,4 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.svg"><img src="docs/cover-light.svg" alt="A search is typed, then spoken, and the matching documents appear with the words found highlighted in the text" width="100%"></picture>
+<img src="docs/cover.svg" alt="A search is typed, then spoken, and the matching documents appear with the words found highlighted in the text" width="100%">
 
 # LocalDocs
 
@@ -11,7 +11,7 @@ The animation shows real results of the app on a folder of invented documents.
 
 ## How it finds a file
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/index-dark.svg"><img src="docs/index-light.svg" alt="An index links words to files. The search for rental deposit keeps only the three files that hold both words, then shows the sentence found in each" width="100%"></picture>
+<img src="docs/film.svg" alt="Dots stand for the files of a Mac. Those that contain the word rental move into one circle, those with deposit into another; the search asks for both, so only the three files where the circles overlap remain, and each shows the sentence that matches" width="100%">
 
 ## What it does
 
