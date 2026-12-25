@@ -9,6 +9,10 @@ The animation shows real results of the app on a folder of invented documents.
 
 <img src="docs/search.webp" alt="The LocalDocs window: three documents found for 'rental deposit', with the matching words highlighted and the PDF page number" width="100%">
 
+## How it finds a file
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/index-dark.svg"><img src="docs/index-light.svg" alt="An index links words to files. The search for rental deposit keeps only the three files that hold both words, then shows the sentence found in each" width="100%"></picture>
+
 ## What it does
 
 - **Searches the whole Mac or one folder.** Global search queries Spotlight through the native `MDQuery` API, with no
